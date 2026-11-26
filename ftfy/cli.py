@@ -2,6 +2,7 @@
 A command-line utility for fixing text found in a file.
 """
 
+import codecs
 import os
 import sys
 from pathlib import Path
@@ -96,6 +97,17 @@ def main() -> None:
     encoding = args.encoding
     if args.guess:
         encoding = None
+    else:
+        try:
+            codecs.lookup(encoding)
+        except LookupError:
+            parser.error(f"argument -e/--encoding: unknown encoding {encoding!r}")
+
+    normalization = args.normalization
+    if normalization.lower() == "none":
+        normalization = None
+    elif normalization not in ("NFC", "NFD", "NFKC", "NFKD"):
+        parser.error(f"argument -n/--normalization: invalid normalization form {normalization!r}")
 
     if args.filename == "-":
         # Get a standard input stream made of bytes, so we can decode it as
@@ -111,10 +123,6 @@ def main() -> None:
             sys.stderr.write(SAME_FILE_ERROR_TEXT)
             sys.exit(1)
         outfile = Path(args.output).open("w", encoding="utf-8")
-
-    normalization = args.normalization
-    if normalization.lower() == "none":
-        normalization = None
 
     unescape_html: Union[str, bool]
     unescape_html = False if args.preserve_entities else "auto"

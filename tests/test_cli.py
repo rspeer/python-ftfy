@@ -53,6 +53,25 @@ def test_wrong_encoding():
     assert exception.value.output.decode("utf-8") == FAILED_OUTPUT
 
 
+@pytest.mark.parametrize(
+    ("option", "value"),
+    [("--encoding", "no-such-encoding"), ("--normalization", "NFZ")],
+)
+def test_invalid_option_preserves_existing_output(tmp_path, option, value):
+    outfile = tmp_path / "out.txt"
+    outfile.write_bytes(b"previous output\n")
+
+    with pytest.raises(subprocess.CalledProcessError) as exception:
+        get_command_output(["ftfy", option, value, TEST_FILENAME, "-o", outfile])
+
+    assert outfile.read_bytes() == b"previous output\n"
+    assert exception.value.returncode == 2
+    error = exception.value.output.decode("utf-8")
+    assert option in error
+    assert value in error
+    assert "Traceback" not in error
+
+
 def test_same_file():
     with pytest.raises(subprocess.CalledProcessError) as exception:
         get_command_output(["ftfy", TEST_FILENAME, "-o", TEST_FILENAME])
