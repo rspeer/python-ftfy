@@ -84,3 +84,18 @@ def test_stdin():
     with TEST_FILENAME.open("rb") as infile:
         output = get_command_output(["ftfy"], stdin=infile)
         assert output == CORRECT_OUTPUT
+
+
+@pytest.mark.parametrize(
+    ("normalization", "expected"),
+    [("NFC", "é\n"), ("NFD", "e\u0301\n"), ("NFKC", "é\n"),
+     ("NFKD", "e\u0301\n"), ("none", "e\u0301\n"), ("NoNe", "e\u0301\n")],
+)
+def test_valid_normalization_options(tmp_path, normalization, expected):
+    infile = tmp_path / "input.txt"
+    infile.write_text("e\u0301\n", encoding="utf-8")
+    assert get_command_output(["ftfy", "-n", normalization, infile]) == expected
+
+
+def test_guess_overrides_invalid_encoding():
+    assert get_command_output(["ftfy", "-g", "-e", "no-such-encoding", TEST_FILENAME]) == CORRECT_OUTPUT
