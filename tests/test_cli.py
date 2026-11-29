@@ -88,13 +88,13 @@ def test_stdin():
 
 @pytest.mark.parametrize(
     ("normalization", "expected"),
-    [("NFC", "é\n"), ("NFD", "e\u0301\n"), ("NFKC", "é\n"),
-     ("NFKD", "e\u0301\n"), ("none", "e\u0301\n"), ("NoNe", "e\u0301\n")],
+    [("NFC", "①é"), ("NFD", "①e\u0301"), ("NFKC", "1é"),
+     ("NFKD", "1e\u0301"), ("none", "①e\u0301"), ("NoNe", "①e\u0301")],
 )
 def test_valid_normalization_options(tmp_path, normalization, expected):
     infile = tmp_path / "input.txt"
-    infile.write_text("e\u0301\n", encoding="utf-8")
-    assert get_command_output(["ftfy", "-n", normalization, infile]) == expected
+    infile.write_text("①e\u0301\n", encoding="utf-8")
+    assert get_command_output(["ftfy", "-n", normalization, infile]) == expected + os.linesep
 
 
 def test_guess_overrides_invalid_encoding():
