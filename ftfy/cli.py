@@ -2,7 +2,7 @@
 A command-line utility for fixing text found in a file.
 """
 
-import codecs
+import io
 import os
 import sys
 from pathlib import Path
@@ -99,9 +99,11 @@ def main() -> None:
         encoding = None
     else:
         try:
-            codecs.lookup(encoding)
+            # An empty bytes.decode() can skip codec validation entirely.
+            with io.TextIOWrapper(io.BytesIO(), encoding=encoding):
+                pass
         except LookupError:
-            parser.error(f"argument -e/--encoding: unknown encoding {encoding!r}")
+            parser.error(f"argument -e/--encoding: invalid text encoding {encoding!r}")
 
     normalization = args.normalization
     if normalization.lower() == "none":

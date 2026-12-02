@@ -55,14 +55,17 @@ def test_wrong_encoding():
 
 @pytest.mark.parametrize(
     ("option", "value"),
-    [("--encoding", "no-such-encoding"), ("--normalization", "NFZ")],
+    [("--encoding", "no-such-encoding"), ("--encoding", "hex"), ("--normalization", "NFZ")],
 )
-def test_invalid_option_preserves_existing_output(tmp_path, option, value):
+@pytest.mark.parametrize("input_bytes", [b"4142\n", b""])
+def test_invalid_option_preserves_existing_output(tmp_path, option, value, input_bytes):
+    infile = tmp_path / "input.txt"
+    infile.write_bytes(input_bytes)
     outfile = tmp_path / "out.txt"
     outfile.write_bytes(b"previous output\n")
 
     with pytest.raises(subprocess.CalledProcessError) as exception:
-        get_command_output(["ftfy", option, value, TEST_FILENAME, "-o", outfile])
+        get_command_output(["ftfy", option, value, infile, "-o", outfile])
 
     assert outfile.read_bytes() == b"previous output\n"
     assert exception.value.returncode == 2
@@ -97,5 +100,13 @@ def test_valid_normalization_options(tmp_path, normalization, expected):
     assert get_command_output(["ftfy", "-n", normalization, infile]) == expected + os.linesep
 
 
-def test_guess_overrides_invalid_encoding():
-    assert get_command_output(["ftfy", "-g", "-e", "no-such-encoding", TEST_FILENAME]) == CORRECT_OUTPUT
+@pytest.mark.parametrize("encoding", ["no-such-encoding", "hex"])
+def test_guess_overrides_invalid_encoding(encoding):
+    assert get_command_output(["ftfy", "-g", "-e", encoding, TEST_FILENAME]) == CORRECT_OUTPUT
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_text_encoding_preflight_accepts_valid_codecs(tmp_path, encoding):
+    infile = tmp_path / "input.txt"
+    infile.write_bytes("é".encode(encoding))
+    assert get_command_output(["ftfy", "-e", encoding, infile]) == "é"
