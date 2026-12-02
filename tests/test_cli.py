@@ -53,6 +53,28 @@ def test_wrong_encoding():
     assert exception.value.output.decode("utf-8") == FAILED_OUTPUT
 
 
+@pytest.mark.parametrize(
+    ("option", "value"),
+    [("--encoding", "no-such-encoding"), ("--encoding", "hex"), ("--normalization", "NFZ")],
+)
+@pytest.mark.parametrize("input_bytes", [b"4142\n", b""])
+def test_invalid_option_preserves_existing_output(tmp_path, option, value, input_bytes):
+    infile = tmp_path / "input.txt"
+    infile.write_bytes(input_bytes)
+    outfile = tmp_path / "out.txt"
+    outfile.write_bytes(b"previous output\n")
+
+    with pytest.raises(subprocess.CalledProcessError) as exception:
+        get_command_output(["ftfy", option, value, infile, "-o", outfile])
+
+    assert outfile.read_bytes() == b"previous output\n"
+    assert exception.value.returncode == 2
+    error = exception.value.output.decode("utf-8")
+    assert option in error
+    assert value in error
+    assert "Traceback" not in error
+
+
 def test_same_file():
     with pytest.raises(subprocess.CalledProcessError) as exception:
         get_command_output(["ftfy", TEST_FILENAME, "-o", TEST_FILENAME])
@@ -65,3 +87,26 @@ def test_stdin():
     with TEST_FILENAME.open("rb") as infile:
         output = get_command_output(["ftfy"], stdin=infile)
         assert output == CORRECT_OUTPUT
+
+
+@pytest.mark.parametrize(
+    ("normalization", "expected"),
+    [("NFC", "①é"), ("NFD", "①e\u0301"), ("NFKC", "1é"),
+     ("NFKD", "1e\u0301"), ("none", "①e\u0301"), ("NoNe", "①e\u0301")],
+)
+def test_valid_normalization_options(tmp_path, normalization, expected):
+    infile = tmp_path / "input.txt"
+    infile.write_text("①e\u0301\n", encoding="utf-8")
+    assert get_command_output(["ftfy", "-n", normalization, infile]) == expected + os.linesep
+
+
+@pytest.mark.parametrize("encoding", ["no-such-encoding", "hex"])
+def test_guess_overrides_invalid_encoding(encoding):
+    assert get_command_output(["ftfy", "-g", "-e", encoding, TEST_FILENAME]) == CORRECT_OUTPUT
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_text_encoding_preflight_accepts_valid_codecs(tmp_path, encoding):
+    infile = tmp_path / "input.txt"
+    infile.write_bytes("é".encode(encoding))
+    assert get_command_output(["ftfy", "-e", encoding, infile]) == "é"
