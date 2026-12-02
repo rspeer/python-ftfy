@@ -1,4 +1,4 @@
-from ftfy import bad_codecs, guess_bytes
+from ftfy import bad_codecs, fix_encoding, guess_bytes
 
 
 def test_cesu8():
@@ -18,3 +18,11 @@ def test_russian_crash():
 
     # This shouldn't crash either
     guess_bytes(thebytes)
+
+
+def test_initial_mojibake_before_currency():
+    word = "\u00e5klagarmyndighets"
+    broken = word.encode("utf-8").decode("latin-1")
+    assert fix_encoding(broken) == word
+    assert fix_encoding(" " + broken) == " " + word
+    assert fix_encoding(word) == word

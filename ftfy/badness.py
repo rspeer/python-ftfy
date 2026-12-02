@@ -289,6 +289,8 @@ BADNESS_RE = re.compile(
     |
     \s [{upper_accented}] [{currency}]
     |
+    ^Ã [{currency}] (?=[a-z])
+    |
     [{upper_accented}{box}] [{numeric}{law}]
     |
     [{lower_accented}{upper_accented}{box}{currency}{end_punctuation}] [{start_punctuation}] [{numeric}]
