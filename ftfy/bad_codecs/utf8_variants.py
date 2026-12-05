@@ -236,13 +236,19 @@ class StreamWriter(codecs.StreamWriter):
 class StreamReader(codecs.StreamReader):
     @staticmethod
     def decode(input: bytes, errors: str = "strict") -> tuple[str, int]:
-        return IncrementalDecoder(errors).decode(input, final=True), len(input)
+        # StreamReader keeps unconsumed bytes for the next read. A read may
+        # end in the middle of a multibyte sequence even before EOF.
+        return IncrementalDecoder._buffer_decode(input, errors, final=False)
+
+
+def decode(input: bytes, errors: str = "strict") -> tuple[str, int]:
+    return IncrementalDecoder(errors).decode(input, final=True), len(input)
 
 
 CODEC_INFO = codecs.CodecInfo(
     name=NAME,
     encode=StreamWriter.encode,
-    decode=StreamReader.decode,  # type: ignore[arg-type]
+    decode=decode,  # type: ignore[arg-type]
     incrementalencoder=IncrementalEncoder,
     incrementaldecoder=IncrementalDecoder,
     streamreader=StreamReader,
