@@ -1,4 +1,31 @@
+import codecs
+import io
+
+import pytest
+
 from ftfy import bad_codecs, guess_bytes
+
+
+@pytest.mark.parametrize(
+    "encoded, decoded",
+    [
+        ("é".encode(), "é"),
+        ("😊".encode(), "😊"),
+        (b"\xc0\x80", "\x00"),
+        (b"\xed\xa6\x9d\xed\xbd\xb7", "\U00077777"),
+    ],
+)
+def test_stream_reader_small_reads(encoded, decoded):
+    reader = codecs.getreader("utf-8-variants")(io.BytesIO(encoded + b"!"))
+    assert reader.read(1) == decoded
+    assert reader.read(1) == "!"
+    assert reader.read(1) == ""
+
+
+@pytest.mark.parametrize("encoded", [b"\xc3", b"\xf0\x9f", b"\xc0", b"\xed\xa6\x9d"])
+def test_decode_rejects_incomplete_sequences(encoded):
+    with pytest.raises(UnicodeDecodeError):
+        encoded.decode("utf-8-variants")
 
 
 def test_cesu8():
