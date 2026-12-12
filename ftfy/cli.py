@@ -90,6 +90,11 @@ def main() -> None:
         help="Leave HTML entities as they are. The default "
         "is to decode them, as long as no HTML tags have appeared in the file.",
     )
+    parser.add_argument(
+        "--preserve-control-chars",
+        action="store_true",
+        help="Disable the removal of control characters.",
+    )
 
     args = parser.parse_args()
 
@@ -119,7 +124,11 @@ def main() -> None:
     unescape_html: Union[str, bool]
     unescape_html = False if args.preserve_entities else "auto"
 
-    config = TextFixerConfig(unescape_html=unescape_html, normalization=normalization)
+    config = TextFixerConfig(
+        unescape_html=unescape_html,
+        normalization=normalization,
+        remove_control_chars=not args.preserve_control_chars,
+    )
 
     try:
         for line in fix_file(file, encoding=encoding, config=config):
