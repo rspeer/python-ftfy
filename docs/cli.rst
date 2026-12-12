@@ -1,5 +1,6 @@
 Command-line usage
 ==================
+
 ftfy can be used from the command line. By default, it takes UTF-8 input and
 writes it to UTF-8 output, fixing problems in its Unicode as it goes.
 
@@ -8,7 +9,7 @@ Here's the usage documentation for the `ftfy` command:
 .. code-block:: text
 
     usage: ftfy [-h] [-o OUTPUT] [-g] [-e ENCODING] [-n NORMALIZATION]
-                [--preserve-entities]
+                [--preserve-entities] [--preserve-control-chars]
                 [filename]
 
     ftfy (fixes text for you), version 6.0
@@ -32,3 +33,5 @@ Here's the usage documentation for the `ftfy` command:
       --preserve-entities   Leave HTML entities as they are. The default is to
                             decode them, as long as no HTML tags have appeared in
                             the file.
+      --preserve-control-chars
+                            Disable the removal of control characters.

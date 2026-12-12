@@ -65,3 +65,16 @@ def test_stdin():
     with TEST_FILENAME.open("rb") as infile:
         output = get_command_output(["ftfy"], stdin=infile)
         assert output == CORRECT_OUTPUT
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ([], "caféWorld"),
+        (["--preserve-control-chars"], "café\x1fWorld"),
+    ],
+)
+def test_preserve_control_chars(tmp_path, options, expected):
+    source = tmp_path / "input.txt"
+    source.write_text("cafÃ©\x1fWorld", encoding="utf-8")
+    assert get_command_output(["ftfy", *options, source]) == expected
