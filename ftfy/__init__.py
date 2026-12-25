@@ -346,11 +346,9 @@ def fix_text(text: str, config: TextFixerConfig | None = None, **kwargs: Any) ->
     out = []
     pos = 0
     while pos < len(text):
-        textbreak = text.find("\n", pos) + 1
-        if textbreak == 0:
-            textbreak = len(text)
-        if (textbreak - pos) > config.max_decode_length:
-            textbreak = pos + config.max_decode_length
+        # Avoid rescanning the rest of a long line for every chunk.
+        limit = min(len(text), pos + config.max_decode_length)
+        textbreak = text.find("\n", pos, limit) + 1 or limit
 
         segment = text[pos:textbreak]
         if config.unescape_html == "auto" and "<" in segment:
