@@ -54,3 +54,8 @@ def test_color_escapes():
         ("apply", "remove_terminal_escapes"),
         ("apply", "remove_control_chars"),
     ]
+
+
+def test_chunk_limit_after_newline():
+    # Newlines reset the chunk boundary. Only the first accent fits with its base.
+    assert fix_text("x\ne\u0301ae\u0301", max_decode_length=4) == "x\néae\u0301"
